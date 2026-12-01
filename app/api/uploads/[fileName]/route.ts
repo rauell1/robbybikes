@@ -11,7 +11,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 /**
- * Serves locally uploaded motorcycle photos in development when Vercel Blob is
+ * Serves locally uploaded motorcycle photos in development when object storage is
  * not configured. Strict filename validation prevents path traversal.
  */
 export async function GET(

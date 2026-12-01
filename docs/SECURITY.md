@@ -33,18 +33,18 @@ How the Robbybikes site protects the admin console, customer data and uploads, a
 - Maximum size is 6 MB, enforced in the server action (`serverActions.bodySizeLimit: "10mb"`).
 - Stored filenames are generated UUIDs; the original client filename is discarded.
 - Local uploads are served by `/api/uploads/[fileName]` with an extension allowlist and a fixed `.data/uploads` root - `..` traversal, nested paths and `.svg` (script-capable) files return 404.
-- Production uses Vercel Blob, whose URLs are immutable and served from a separate origin.
+- Production stores photos in private object storage, served through `/api/storage/...` with fixed content types.
 
 ## Transport and headers
 
-`next.config.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy` (camera, microphone, geolocation and payments disabled) and `poweredByHeader: false`. HTTPS is provided by the host (Vercel) and enforced at the domain level.
+`next.config.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy` (camera, microphone, geolocation and payments disabled) and `poweredByHeader: false`. HTTPS is provided by Cloudflare and enforced with HSTS (`Strict-Transport-Security`) and a Content-Security-Policy.
 
 ## Known limitations
 
 - **Rate limiting has two layers.** The in-memory limits in `lib/rate-limit.ts` keep the longer windows (10 minutes to an hour) per Worker copy. On Cloudflare, `sharedRateLimit()` adds burst limits counted across every copy through the `LOGIN_RATE_LIMITER` (5 a minute per address) and `ENQUIRY_RATE_LIMITER` (3 a minute per address) bindings in `wrangler.jsonc`.
 - **No email notifications.** Enquiries land in the admin console; the team should check it during opening hours. Adding transactional email is a follow-up decision, not an omission.
 - **No two-factor authentication.** Accounts are limited to staff the owner creates; use long unique passwords.
-- **No automated dependency scanning** is configured in the repository; `npm audit` and Vercel's dependency alerts are the current controls.
+- **No automated dependency scanning** is configured in the repository; `npm audit` in CI and GitHub's Dependabot alerts are the current controls.
 - **No CSRF token beyond Next.js server actions.** Server actions are same-origin POSTs with framework-generated action identifiers; `SERVER_ACTION_ALLOWED_ORIGINS` exists for proxied previews and should stay empty in production.
 
 ## Reporting a problem

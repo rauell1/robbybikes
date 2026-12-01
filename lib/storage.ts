@@ -20,9 +20,6 @@ export class ImageStorageError extends Error {
   }
 }
 
-export function isBlobStorageConfigured(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-}
 
 /** S3-compatible object storage (Neon today, Cloudflare R2 later). */
 export function isNeonStorageConfigured(): boolean {
@@ -63,9 +60,9 @@ export type StoredImage = {
 
 /**
  * Stores an uploaded motorcycle photo.
- * Prioritizes S3-compatible object storage (Neon, later Cloudflare R2) when configured,
- * then Vercel Blob when BLOB_READ_WRITE_TOKEN is configured,
+ * Uses S3-compatible object storage (Neon, later Cloudflare R2) when configured,
  * otherwise writes to a local directory served through /api/uploads (development only).
+ * Photos uploaded to Vercel Blob before the move keep their public Blob URLs.
  */
 export async function storeImageFile(file: File): Promise<StoredImage> {
   if (!file || typeof file === "string" || file.size === 0) {
@@ -91,21 +88,12 @@ export async function storeImageFile(file: File): Promise<StoredImage> {
     return { url: `/api/storage/${key}`, key: `neon:${key}` };
   }
 
-  if (isBlobStorageConfigured()) {
-    const { put } = await import("@vercel/blob");
-    const blob = await put(`motorcycles/${randomUUID()}${extension}`, buffer, {
-      access: "public",
-      contentType: file.type,
-      addRandomSuffix: false,
-    });
-    return { url: blob.url, key: blob.pathname };
-  }
 
   // Cloudflare Workers have no writable disk.
   const isHosted = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
   if (isHosted) {
     throw new ImageStorageError(
-      "Image uploads need S3-compatible object storage (Cloudflare R2 or Neon) or Vercel Blob on this deployment. Set storage credentials, or add an image URL instead.",
+      "Image uploads need S3-compatible object storage (Cloudflare R2 or Neon) on this deployment. Set storage credentials, or add an image URL instead.",
     );
   }
 
@@ -131,10 +119,7 @@ export async function deleteStoredImage(image: {
       await unlink(path.join(/* turbopackIgnore: true */ uploadsDirectory(), fileName));
       return;
     }
-    if (image.storageKey && isBlobStorageConfigured()) {
-      const { del } = await import("@vercel/blob");
-      await del(image.imageUrl);
-    }
+    // Photos still on Vercel Blob (from before the move) are left there.
   } catch {
     // A missing file must not block deleting a listing.
   }

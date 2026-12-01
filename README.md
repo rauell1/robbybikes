@@ -130,7 +130,6 @@ All variables are read on the server only, except `NEXT_PUBLIC_*` values.
 | `ADMIN_SESSION_SECRET` | Yes | Secret used to sign admin session cookies. At least 32 characters. |
 | `WHATSAPP_NUMBER` | Yes | WhatsApp number in international format, digits only. Confirm with the owner which SIM has WhatsApp. |
 | `SOCIAL_TIKTOK_URL` | No | Official TikTok profile. Leave blank until the account is verified; blank hides the link. |
-| `BLOB_READ_WRITE_TOKEN` | Production uploads | Legacy Vercel Blob token, only for photos uploaded before the move to S3-compatible object storage. Without any storage configured, uploads are written to `UPLOAD_DIR`. |
 | `UPLOAD_DIR` | No | Filesystem location for uploads when Blob is not configured. Defaults to `.data/uploads`. |
 | `NEXT_PUBLIC_GA_ID` | No | Google Analytics 4 measurement ID. Analytics stays off when blank. |
 | `SERVER_ACTION_ALLOWED_ORIGINS` | No | Extra comma-separated hostnames allowed to post server actions when behind a proxy. |
@@ -285,7 +284,7 @@ lib/
   auth*.ts           session signing and verification
   business.ts        single source of truth for dealership details
   validation.ts      Zod schemas shared by forms and server actions
-  storage.ts         image storage (S3-compatible object storage, legacy Vercel Blob, or local disk)
+  storage.ts         image storage (S3-compatible object storage, or local disk)
   seo.ts             metadata and JSON-LD helpers
 drizzle/             generated SQL migrations
 scripts/             CLI scripts (seed, migrate, import, demo database, tests)

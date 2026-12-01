@@ -10,7 +10,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Run the Worker near its database and APIs rather than near each visitor.
   // Without this, every query from a page in Nairobi would cross to the
-  // database region and back, which is slower than Vercel's single region.
+  // database region and back, which is slower than running next to the database.
   "placement": { "mode": "smart" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Runtime secrets (set with `npx wrangler secret put NAME` or in the dashboard):
