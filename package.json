@@ -27,7 +27,6 @@
     "@neon/config": "^1.9.3",
     "@neon/env": "^1.6.4",
     "@neon/realtime": "^0.1.2",
-    "@neondatabase/auth": "^0.6.0-beta",
     "@opennextjs/cloudflare": "^1.20.17",
     "aws4fetch": "1.0.20",
     "class-variance-authority": "0.7.1",
