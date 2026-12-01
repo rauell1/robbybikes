@@ -173,7 +173,7 @@ export default async function AdminDashboardPage() {
           </p>
           <p className="mt-3 flex items-start gap-1.5 rounded-md bg-mist-50 p-2 text-[11px] leading-relaxed text-mist-600">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            Uploaded photos go to Vercel Blob in production, or .data/uploads locally.
+            Uploaded photos go to object storage in production, or .data/uploads locally.
           </p>
         </div>
       </div>
@@ -286,7 +286,7 @@ export default async function AdminDashboardPage() {
             "Import verified stock (CSV or manually).",
             "Add real photographs for every motorcycle.",
             "Remove sample data and set real logins.",
-            "Connect Neon, Blob and your domain on Vercel.",
+            "Connect Neon, object storage and your domain on Cloudflare.",
           ].map((item, index) => (
             <li key={item} className="flex gap-2 rounded-lg bg-mist-50 p-3">
               <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ink-900 text-[11px] font-bold text-white">

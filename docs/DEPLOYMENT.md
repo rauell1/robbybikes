@@ -1,16 +1,6 @@
 # Deployment guide
 
-> **Current hosting: Cloudflare Workers.** The site is built with the OpenNext Cloudflare adapter (`open-next.config.ts`, `wrangler.jsonc`) and deployed by `.github/workflows/deploy-cloudflare.yml` on every push to `main`.
->
-> - GitHub repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` and `ADMIN_SESSION_SECRET` (the build prerenders pages from the database). Repository variables: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_GA_ID`.
-> - Worker secrets (`npx wrangler secret put NAME`, or the Cloudflare dashboard): every runtime variable from section 3 below.
-> - Photos: new uploads go to Neon object storage (Neon project `rough-wildflower-25148353`, private bucket `assets`, served through `/api/storage/...`). Set `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION=us-east-2` and `NEON_OBJECT_STORAGE_BUCKET=assets` as Worker secrets (`neon env pull -s object-storage` prints the values). Photos uploaded earlier to Vercel Blob keep their full URLs and keep loading while `BLOB_READ_WRITE_TOKEN` stays valid. The same settings can point at Cloudflare R2 later (`AWS_REGION=auto`).
-> - Local check: `npm run cf:preview` with the variables in a `.dev.vars` file.
-> - On Workers the database client is created per request (see `lib/db/index.ts`).
->
-> The Vercel steps below describe the previous hosting and remain valid for the Neon and environment variable details.
-
-Production target: **Vercel** (hosting) + **Neon** (PostgreSQL) + **Vercel Blob** (photos). The same steps work with any Node host that supports Next.js 16 and any PostgreSQL 15+ server.
+Production runs on **Cloudflare Workers** (OpenNext adapter: `open-next.config.ts`, `wrangler.jsonc`) with **Neon** (PostgreSQL, through Cloudflare Hyperdrive) and **Neon object storage** (photos). `.github/workflows/deploy-cloudflare.yml` builds and deploys every push to `main`. On Workers the database client is created per request (see `lib/db/index.ts`).
 
 ## 0. Before you start
 
@@ -28,31 +18,31 @@ Collect from the owner:
    `postgresql://user:password@ep-xxx-pooler.eu-central-1.aws.neon.tech/robbybikes?sslmode=require`
 3. Keep it for the next step. The app connects with `postgres-js` and `prepare: false`, which is compatible with Neon's pooled endpoint.
 
-## 2. Import the repository into Vercel
+## 2. Connect the repository to Cloudflare
 
-1. <https://vercel.com/new> → import `rauell1/robbybikes`.
-2. Framework preset: Next.js (detected). Build command `npm run build`, install command `npm ci`.
+1. GitHub repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` and `ADMIN_SESSION_SECRET` (the build prerenders pages from the database).
+2. Repository variables: `NEXT_PUBLIC_GA_ID` (optional). `NEXT_PUBLIC_SITE_URL` is set in the workflow.
 3. Do **not** deploy the local demo database; the app has no dependency on it.
 
-## 3. Environment variables
+## 3. Worker secrets
 
-Set these for Production (and Preview if you want previews to work):
+Set these as Worker secrets (`npx wrangler secret put NAME`, or Cloudflare dashboard, Workers, robbybikes, Settings, Variables and secrets):
 
 | Name | Value |
 | --- | --- |
 | `DATABASE_URL` | Neon pooled connection string |
-| `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>` (no trailing slash) |
 | `ADMIN_SESSION_SECRET` | output of `openssl rand -base64 48` - different from local |
 | `WHATSAPP_NUMBER` | confirmed WhatsApp number, digits only |
-| `BLOB_READ_WRITE_TOKEN` | from the Vercel Blob store (step 4) |
+| `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `NEON_OBJECT_STORAGE_BUCKET` | photo storage (step 4) |
 | `SOCIAL_TIKTOK_URL` | only once the profile is verified - otherwise leave unset |
-| `NEXT_PUBLIC_GA_ID` | optional GA4 measurement ID |
 
 Leave `DEMO_MODE` unset. It exists so the local seeder can create a demo administrator; if it is set in production, the demo credentials are shown on the login screen.
 
-## 4. Blob storage for photos
+## 4. Photo storage
 
-Vercel dashboard → **Storage → Create → Blob** → connect it to the project. Vercel adds `BLOB_READ_WRITE_TOKEN` automatically; confirm it exists in the project's environment variables. Without it, uploads fall back to the local filesystem, which is read-only/ephemeral on Vercel - administrators uploads would fail.
+New uploads go to Neon object storage (Neon project `rough-wildflower-25148353`, private bucket `assets`, served through `/api/storage/...`). Set `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION=us-east-2` and `NEON_OBJECT_STORAGE_BUCKET=assets` as Worker secrets (`neon env pull -s object-storage` prints the values). The same settings can point at Cloudflare R2 later (`AWS_REGION=auto`). Workers have no writable disk, so without object storage uploads are refused and admins can only add image links. Photos uploaded to Vercel Blob before the move keep their full public URLs.
+
+Local check: `npm run cf:preview` with the variables in a `.dev.vars` file.
 
 ## 5. First deploy
 
@@ -69,9 +59,8 @@ DATABASE_URL="…" npm run admin:create -- --email owner@example.com --password 
 
 ## 6. Domain
 
-1. Vercel → Project → **Settings → Domains** → add `robbybikes.co.ke` (or the chosen domain).
-2. At the registrar, point the apex `A`/`ALIAS` record and the `www` `CNAME` at Vercel as instructed.
-3. After the certificate is issued, set `NEXT_PUBLIC_SITE_URL` to the final URL (including `https://`) and redeploy - canonical links, the sitemap, Open Graph images and WhatsApp listing links all derive from it.
+1. Add the domain to Cloudflare and list it under `routes` in `wrangler.jsonc` with `"custom_domain": true` (today: `robbybikes.rauell.systems`).
+2. Cloudflare issues the certificate. Then set `NEXT_PUBLIC_SITE_URL` in the deploy workflow to the final URL (including `https://`) and redeploy - canonical links, the sitemap, Open Graph images and WhatsApp listing links all derive from it.
 4. Submit `https://<domain>/sitemap.xml` in Google Search Console.
 
 ## 7. Backups
@@ -91,7 +80,7 @@ pg_restore --clean --no-owner --no-privileges \
   --dbname "postgresql://…neon.tech/robbybikes?sslmode=require" robbybikes-2026-10-24.dump
 ```
 
-- **Photos**: Vercel Blob is the source of truth for uploads. Keep the original photographs on the dealership's own drive as well - Blob is a serving layer, not an archive.
+- **Photos**: object storage is the source of truth for uploads. Keep the original photographs on the dealership's own drive as well - storage is a serving layer, not an archive.
 - Test a restore into a scratch database at least once before launch, and again after any schema change.
 
 ## 8. Ongoing operations
@@ -102,7 +91,7 @@ pg_restore --clean --no-owner --no-privileges \
 | Apply a new migration | `npm run db:migrate` (or automatic on the next deploy if you wire it) |
 | Remove demo content | `npm run db:sample:clear` |
 | Bulk-add stock | `npm run inventory:import -- --file stock.csv` - always `--dry-run` first |
-| Roll back code | Vercel → Deployments → promote the previous deployment |
+| Roll back code | `npx wrangler rollback` (or Cloudflare dashboard, Workers, robbybikes, Deployments) |
 | Roll back schema | Neon point-in-time restore, then redeploy the matching code |
 
 ## 9. Post-launch checklist
@@ -112,7 +101,7 @@ pg_restore --clean --no-owner --no-privileges \
 - [ ] Unknown listing returns 404, and `/admin` redirects to login.
 - [ ] `robots.txt` and `sitemap.xml` reference the production domain.
 - [ ] A real enquiry submitted on the site appears in `/admin/enquiries`.
-- [ ] A real photo uploaded through the console appears on the listing and is served from Blob.
+- [ ] A real photo uploaded through the console appears on the listing and is served from `/api/storage/...`.
 - [ ] Demo listings removed (`npm run db:sample:clear`) and the demo banner no longer appears.
-- [ ] `DEMO_MODE` is unset in Vercel.
+- [ ] `DEMO_MODE` is unset on the Worker.
 - [ ] Backup and restore rehearsed.

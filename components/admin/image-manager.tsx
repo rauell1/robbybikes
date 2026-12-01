@@ -180,7 +180,7 @@ export function ImageManager({
           <Field
             label="Image URL"
             htmlFor="imageUrl"
-            hint="A full https:// link (for example a Vercel Blob URL) or a path starting with /."
+            hint="A full https:// link or a path starting with /."
           >
             <Input id="imageUrl" name="imageUrl" type="url" placeholder="https://…" />
           </Field>
