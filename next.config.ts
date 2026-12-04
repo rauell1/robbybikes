@@ -32,7 +32,11 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Local images use resized WebP copies made at build time
+    // (scripts/image-variants.mjs, image-loader.ts): the /_next/image
+    // optimizer returned full-size originals on Cloudflare.
+    loader: "custom",
+    loaderFile: "./image-loader.ts",
     remotePatterns: [
       { protocol: "https", hostname: "**" },
       { protocol: "http", hostname: "localhost" },

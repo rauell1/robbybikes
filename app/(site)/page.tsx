@@ -67,7 +67,7 @@ export default async function HomePage() {
         />
 
         {featured.length > 0 ? (
-          <BikeGrid bikes={featured} className="mt-8" priorityCount={3} />
+          <BikeGrid bikes={featured} className="mt-8" />
         ) : (
           <div className="mt-8 rounded-xl border border-dashed border-mist-300 bg-mist-50 px-6 py-14 text-center">
             <h3 className="text-lg font-semibold text-ink-900">Stock is being published</h3>

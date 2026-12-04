@@ -38,3 +38,6 @@ yarn-error.log*
 /.open-next/
 /.wrangler/
 .dev.vars
+
+# Resized image copies, written at build time by scripts/image-variants.mjs
+/public/_img/
