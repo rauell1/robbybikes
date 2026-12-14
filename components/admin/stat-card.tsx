@@ -36,7 +36,7 @@ export function StatCard({ label, value, hint, icon: Icon, href, tone = "default
 
   if (href) {
     return (
-      <Link href={href} className="block h-full rounded-xl focus-visible:outline-none">
+      <Link href={href} className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 focus-visible:ring-offset-2">
         {content}
       </Link>
     );
