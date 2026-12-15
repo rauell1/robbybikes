@@ -45,6 +45,8 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
+          // Saved items live in localStorage, which only exists after mount; reading it during render would not match the server HTML.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setSavedBikes(parsed);
         }
       }
