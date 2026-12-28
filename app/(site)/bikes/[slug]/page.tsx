@@ -81,6 +81,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: bikeSeoDescription(bike),
     path: `/bikes/${bike.slug}`,
     image: bike.images[0]?.imageUrl,
+    // Demo listings stay out of search results: they are not real stock.
+    noIndex: bike.isSample,
   });
 }
 
