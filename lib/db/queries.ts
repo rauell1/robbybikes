@@ -329,7 +329,14 @@ export const getPublishedBikeSlugs = cache(async (): Promise<Array<{ slug: strin
   const rows = await db
     .select({ slug: motorcycles.slug, updatedAt: motorcycles.updatedAt })
     .from(motorcycles)
-    .where(and(eq(motorcycles.isPublished, true), inArray(motorcycles.status, [...IN_STOCK_STATUSES])))
+    // Sample (demo) listings are never offered to search engines as real stock.
+    .where(
+      and(
+        eq(motorcycles.isPublished, true),
+        eq(motorcycles.isSample, false),
+        inArray(motorcycles.status, [...IN_STOCK_STATUSES]),
+      ),
+    )
     .orderBy(desc(motorcycles.updatedAt));
   return rows;
 });
